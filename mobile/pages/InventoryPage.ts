@@ -49,13 +49,8 @@ export class InventoryPage extends BasePage {
   }
 
   async removeFirstProductFromCart(): Promise<void> {
-    try {
-      const el = await this.driver.$("//*[@content-desc='test-REMOVE']");
-      if (await el.waitForExist({ timeout: 5000 })) {
-        await el.click();
-      }
-    } catch (e) {
-      // ignore
-    }
+    const el = await this.driver.$("//*[@content-desc='test-REMOVE']");
+    await el.waitForExist({ timeout: 5000 });
+    await el.click();
   }
 }

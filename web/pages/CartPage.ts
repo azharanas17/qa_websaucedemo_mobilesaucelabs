@@ -6,7 +6,6 @@ export class CartPage {
   readonly itemPrices: Locator;
   readonly checkoutButton: Locator;
   readonly removeButtons: Locator;
-  readonly continueShopping: Locator;
 
   constructor(private readonly page: Page) {
     this.cartItems = page.locator('.cart_item');
@@ -14,7 +13,6 @@ export class CartPage {
     this.itemPrices = page.locator('.cart_item .inventory_item_price');
     this.checkoutButton = page.locator('#checkout');
     this.removeButtons = page.locator('.cart_item button:has-text("Remove")');
-    this.continueShopping = page.locator('#continue-shopping');
   }
 
   async itemCount(): Promise<number> {
@@ -42,10 +40,6 @@ export class CartPage {
 
   async checkout(): Promise<void> {
     await this.checkoutButton.click();
-  }
-
-  async continueShopping(): Promise<void> {
-    await this.continueShopping.click();
   }
 
   async isOnCart(): Promise<boolean> {

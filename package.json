@@ -1,7 +1,6 @@
 {
-  "name": "QA-automation",
+  "name": "saucedemo-web-mobile-qa-automation",
   "version": "1.0.0",
-  "main": "index.js",
   "scripts": {
     "test:web": "cucumber-js",
     "test:web:login": "cucumber-js --profile login",
@@ -14,10 +13,21 @@
     "report:allure:combine": "allure generate allure-results --clean -o reports/allure-report-combined",
     "appium:start": "appium --address 127.0.0.1 --port 4723"
   },
-  "keywords": [],
+  "keywords": [
+    "qa-automation",
+    "software-testing",
+    "playwright",
+    "appium",
+    "cucumber",
+    "typescript",
+    "bdd",
+    "web-testing",
+    "mobile-testing",
+    "allure"
+  ],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Web and mobile test automation for SauceDemo using Playwright, Appium, Cucumber BDD, TypeScript, and Allure.",
   "devDependencies": {
     "@cucumber/cucumber": "12.9.0",
     "@playwright/test": "^1.64.1",
