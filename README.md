@@ -1,34 +1,58 @@
-# QA Engineer Task
+# SauceDemo — Web & Mobile QA Automation
 
-BDD test automation for the Sauce Labs sample Web and Mobile applications using
-Cucumber + TypeScript, Playwright (web) and Appium (mobile), with Allure reporting.
+BDD test automation for the SauceDemo web application and the Sauce Labs sample
+mobile application using TypeScript, Cucumber, Playwright, Appium, and Allure.
 
-## Web (Playwright + Cucumber BDD)
-- Tests live on https://www.saucedemo.com/
-- POM pattern in web/pages/
-- Features in web/features/
-- Steps/Hooks/World in web/tests/
+## Project Overview
 
-### Running Web Tests
-- `npm run test:web` - full suite with live Cucumber progress on stdout
-- `npm run test:web:login` - login feature only
-- `npm run test:web:report` - runs the suite, writes reports/cucumber-report.json and allure-results/, then prints a summary
+This repository demonstrates a Behavior-Driven Development (BDD) test automation
+workflow across Web and Android Mobile platforms.
 
-## Mobile (Appium + Cucumber BDD)
-- Tests run against the official Sauce Labs sample app (release 2.7.1)
-  https://github.com/saucelabs/sample-app-mobile/releases
-- POM pattern in mobile/pages/
-- Features in mobile/features/
-- Steps/Hooks/World in mobile/tests/
+| Platform | Tools |
+|---|---|
+| Web | Playwright, Cucumber BDD, TypeScript |
+| Mobile | Appium, WebdriverIO, Cucumber BDD, TypeScript |
+| Design pattern | Page Object Model (POM) |
+| Reporting | Cucumber JSON, Allure |
+| CI | GitHub Actions |
+
+## Web Automation
+
+- Application: https://www.saucedemo.com/
+- Page Objects: `web/pages/`
+- Feature files: `web/features/`
+- Step definitions, hooks, and World: `web/tests/`
+
+### Web commands
+
+```bash
+npm run test:web
+npm run test:web:login
+npm run test:web:rerun
+```
+
+- `test:web` runs the full Web suite.
+- `test:web:login` runs the login feature.
+- `test:web:rerun` reruns only scenarios recorded as failed by the most recent initial Web execution.
+
+## Mobile Automation
+
+The Mobile suite runs against the official Sauce Labs sample app (release 2.7.1):
+
+https://github.com/saucelabs/sample-app-mobile/releases
+
+- Page Objects: `mobile/pages/`
+- Feature files: `mobile/features/`
+- Step definitions, hooks, and World: `mobile/tests/`
 
 ### Mobile prerequisites
-- Node.js v22 (this repo was validated on v22.3.0)
-- Java 17
-- Android SDK
-- An Android Virtual Device (AVD). This repo was used with `Medium_Phone_API_36`
-- Appium (installed locally as a devDependency) and the UiAutomator2 driver
 
-Expose the Android SDK for the Appium server:
+- Node.js v22 (the project was previously validated with v22.3.0)
+- Java 17
+- Android SDK and an Android Virtual Device
+- Appium and the UiAutomator2 driver (included as development dependencies)
+
+Configure the Android SDK environment variables as appropriate for your machine:
 
 ```sh
 export ANDROID_HOME="$HOME/Library/Android/sdk"
@@ -36,15 +60,15 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 ```
 
-### 1. Start the Android emulator
+Start an emulator:
 
 ```sh
 emulator -avd Medium_Phone_API_36 -no-snapshot -gpu host &
 adb wait-for-device
-adb shell getprop sys.boot_completed   # expect: 1
+adb shell getprop sys.boot_completed
 ```
 
-Install the sample app (only needed once, or after wiping data):
+Download and install the sample app if it is not already installed:
 
 ```sh
 curl -L -o /tmp/saucelabs.apk \
@@ -52,75 +76,146 @@ curl -L -o /tmp/saucelabs.apk \
 adb install -r /tmp/saucelabs.apk
 ```
 
-### 2. Start the Appium server
+Start Appium in a separate terminal:
 
 ```sh
 npm run appium:start
-curl -s http://127.0.0.1:4723/status   # expect {"value":{"ready":true,...}}
 ```
 
-### 3. Run the mobile scenarios
+Run Mobile tests:
 
-- `npm run test:mobile` - all mobile scenarios
-- `npm run test:mobile:login` - login scenarios only
+```bash
+npm run test:mobile
+npm run test:mobile:login
+npm run test:mobile:rerun
+```
 
-The mobile suite connects to Appium at `127.0.0.1:4723` and launches
-`com.swaglabsmobileapp` on the running emulator/device.
+- `test:mobile` runs the full Mobile suite.
+- `test:mobile:login` runs the login feature.
+- `test:mobile:rerun` reruns only scenarios recorded as failed by the most recent initial Mobile execution.
 
-## Reports (Allure)
-- `npm run report:allure` - generate the Allure HTML report from allure-results/ into reports/allure-report
-- `npm run report:allure:open` - serve reports/allure-report
-- Mobile results are written to `allure-results-mobile/` (kept separate from the web
-  results in `allure-results/`). Generate a mobile report with the Allure CLI:
-  `npx allure generate allure-results-mobile --clean -o reports/allure-report-mobile`
-- `npm run report:allure:combine` - placeholder script for a combined report; see
-  "Known limitations" before relying on it.
+## Real-time Execution Logging
+
+Both Web and Mobile use a custom Cucumber formatter.
+
+During execution, the terminal displays compact scenario progress:
+
+```text
+[RUN ] web/features/login.feature :: Login with valid credentials
+[PASS] Login with valid credentials
+[RUN ] web/features/login.feature :: Login with locked out user
+[FAIL] Login with locked out user
+       Feature: web/features/login.feature
+       Error:
+         <failure message and stack trace>
+```
+
+- `[RUN]` indicates a scenario has started.
+- `[PASS]`, `[FAIL]`, `[PEND]`, `[UNDEF]`, and `[SKIP]` indicate its final status.
+- Failure messages are printed when the failed scenario finishes; you do not need to wait for the full suite to complete to see the failure detail.
+- Other scenarios continue according to the Cucumber execution configuration. A failure does not automatically stop the suite.
+
+This is scenario-level real-time feedback. It does not hot-reload source code into an already-running test process. Fixes should be applied after the current execution has finished, then the failed scenarios can be rerun.
+
+## Failed Scenario Rerun
+
+The Cucumber Rerun Formatter records failed scenario locations.
+
+Initial failed-scenario files:
+
+- Web: `reports/failed-scenarios/web-failed.txt`
+- Mobile: `reports/failed-scenarios/mobile-failed.txt`
+
+Run only those scenarios:
+
+```bash
+npm run test:web:rerun
+npm run test:mobile:rerun
+```
+
+If no failed scenarios were recorded, the rerun command exits successfully and reports that there is nothing to rerun.
+
+The rerun uses separate JSON and Allure result locations so the rerun does not overwrite the initial execution evidence.
+
+## Reports and Output Locations
+
+| Output | Location |
+|---|---|
+| Web Cucumber JSON | `reports/cucumber-report.json` |
+| Mobile Cucumber JSON | `reports/cucumber-mobile-report.json` |
+| Web failed scenarios | `reports/failed-scenarios/web-failed.txt` |
+| Mobile failed scenarios | `reports/failed-scenarios/mobile-failed.txt` |
+| Web rerun JSON | `reports/rerun/web-cucumber-report.json` |
+| Mobile rerun JSON | `reports/rerun/mobile-cucumber-report.json` |
+| Web Allure results | `allure-results/` |
+| Mobile Allure results | `allure-results-mobile/` |
+| Web rerun Allure results | `allure-results-web-rerun/` |
+| Mobile rerun Allure results | `allure-results-mobile-rerun/` |
+
+Generate HTML reports:
+
+```bash
+npm run report:allure
+npm run report:allure:mobile
+npm run report:allure:combine
+```
+
+The combined report collects the Web and Mobile Allure result files into
+`reports/allure-results-combined/` and generates the HTML report at
+`reports/allure-report-combined/`.
+
+Open the standard Web Allure report:
+
+```bash
+npm run report:allure:open
+```
+
+Allure result directories and generated reports are local/CI artifacts and should
+not be committed unless intentionally publishing a report snapshot.
+
+## Exit Code Behavior
+
+The execution runner preserves the Cucumber process exit code.
+
+- A passing suite returns exit code `0`.
+- A failing suite returns a non-zero exit code.
+- The Cucumber summary is generated after execution when its JSON report is available.
+- A summary/reporting error must not turn a failed test run into a successful one.
 
 ## Mobile CI (GitHub Actions)
-`.github/workflows/mobile-tests.yml` runs the mobile suite on a fresh, cleaner
-environment than a local emulator.
 
-- Trigger: `push` / `pull_request` to `main`/`master` when `mobile/**`, `shared/**`,
-  `package.json`, `package-lock.json`, or the workflow itself changes, plus manual
-  `workflow_dispatch`. The web workflow is not affected.
-- Runner: `ubuntu-latest` (hardware-accelerated x86_64 emulator via KVM).
-- Steps: install Node LTS and Java 17, `npm ci`, verify the Appium + UiAutomator2 driver,
-  download the sample APK 2.7.1, boot an API 34 `google_apis` emulator, then run
-  `mobile/ci/run-mobile-tests.sh` inside the `reactivecircus/android-emulator-runner`
-  step. That helper waits for `sys.boot_completed=1`, verifies `adb` reports a device,
-  installs the APK, starts Appium on `127.0.0.1:4723`, runs the five login scenarios,
-  and only then runs the full suite.
-- Artifacts: `mobile-test-reports` on success and `mobile-diagnostics` on failure
-  (`reports/` including `appium.log`, the per-run logs, and the Cucumber JSON report,
-  plus `allure-results-mobile/`).
-  The mobile Allure HTML report is generated into `reports/allure-report-mobile/`.
+`.github/workflows/mobile-tests.yml` runs the Android Mobile suite on GitHub-hosted
+Ubuntu runners.
 
-## Mobile scenarios
-Validated against real app behavior. The login screen only advertises three users
-(`standard_user`, `locked_out_user`, `problem_user`); there is no `performance_glitch_user`.
+- Trigger: push or pull request to `main`/`master` when relevant Mobile, shared,
+  package, or workflow files change; also supports manual `workflow_dispatch`.
+- Environment: Node.js, Java 17, Android API 34 emulator, Appium, and UiAutomator2.
+- The CI helper waits for Android boot completion, verifies ADB, installs the
+  sample APK, starts Appium, runs Mobile login scenarios, then runs the full suite.
+- Reports and diagnostics are uploaded as workflow artifacts.
 
-- `mobile/features/login.feature`
-  - Successful login with valid credentials (@smoke @positive)
-  - Successful login with problem user (@positive)
-  - Locked out user cannot login (@negative)
-  - Login with unknown user is rejected (@negative)
-  - Login with empty credentials shows error (@negative)
-- `mobile/features/inventory.feature` - add to cart, remove from cart
-- `mobile/features/cart.feature` - cart screen, continue shopping, proceed to checkout
-- `mobile/features/checkout.feature` - checkout information, overview, complete
+`.github/workflows/web-tests.yml` runs the Web suite and uploads Cucumber and
+Allure artifacts.
 
-## Known limitations and troubleshooting
-- The Android emulator/Appium environment can become unstable over long runs
-  (`adb forward` timeouts, `socket hang up` on the UiAutomator2 server, or
-  `am start-activity timed out`). Mitigations used here:
-  - Start the emulator with `-gpu host` on Apple Silicon.
-  - Disable animations: `adb shell settings put global window_animation_scale 0`
-    (and `transition_animation_scale`, `animator_duration_scale`).
-  - Keep Appium raised timeouts (`adbExecTimeout`, `appWaitDuration`) - set in `mobile/tests/world.ts`.
-  - If the device goes bad, restart the emulator and the Appium server.
-- Each scenario opens its own Appium session for isolation, so mobile runs are slower
-  than web runs.
-- Web suite pre-existing issue: `web/pages/CartPage.ts` declares a `continueShopping`
-  Locator field and a same-named method (dead/shadowed). It does not affect the Cucumber
-  runs (tsx transpiles without typechecking) but makes `tsc --noEmit` fail.
-- Allure result directories are gitignored and must be regenerated; do not commit them.
+## Mobile Scenarios
+
+The Mobile login screen advertises three users: `standard_user`, `locked_out_user`,
+and `problem_user`.
+
+- `mobile/features/login.feature` — successful login, locked-out user, unknown user,
+  and empty credentials.
+- `mobile/features/inventory.feature` — add to cart and remove from cart.
+- `mobile/features/cart.feature` — cart screen, continue shopping, and proceed to checkout.
+- `mobile/features/checkout.feature` — checkout information, overview, and completion.
+
+## Known Limitations
+
+- Mobile execution requires a booted Android emulator/device and an available
+  Appium server.
+- Each Mobile scenario creates its own Appium session for isolation, so the
+  Mobile suite takes longer than the Web suite.
+- Emulator/Appium stability can vary during long runs. If UiAutomator2 or ADB
+  becomes unresponsive, restart the emulator and Appium server before retrying.
+- Real-time output is scenario-level. Individual step logs are not streamed as
+  separate progress lines; failure details are displayed as soon as the scenario
+  finishes.

@@ -3,6 +3,7 @@ const path = require('node:path');
 
 const jsonPath = path.resolve(process.cwd(), process.argv[2] || 'reports/cucumber-report.json');
 const exitCode = Number(process.argv[3] || 0);
+const allureDir = process.argv[4] || 'allure-results';
 
 const statusOf = (steps) => {
   let outcome = 'passed';
@@ -17,10 +18,8 @@ const statusOf = (steps) => {
 };
 
 const tally = (items) => {
-  const counts = { passed: 0, failed: 0, skipped: 0, undefined: 0, pending: 0, ambiguous: 0 };
-  for (const item of items) {
-    counts[item] = (counts[item] || 0) + 1;
-  }
+  const counts = { passed: 0, failed: 0, skipped: 0, undefined: 0, pending: 0, ambiguous: 0, unknown: 0 };
+  for (const item of items) counts[item] = (counts[item] || 0) + 1;
   return counts;
 };
 
@@ -28,10 +27,15 @@ const fmt = (counts) =>
   Object.entries(counts)
     .filter(([, n]) => n > 0)
     .map(([status, n]) => `${n} ${status}`)
-    .join(', ');
+    .join(', ') || 'none';
 
 try {
+  if (!fs.existsSync(jsonPath)) {
+    throw new Error('Cucumber JSON report was not created. Check the execution output above.');
+  }
+
   const features = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+  if (!Array.isArray(features)) throw new Error('Cucumber JSON has an unexpected format.');
 
   let scenarioCount = 0;
   let stepCount = 0;
@@ -41,7 +45,7 @@ try {
 
   for (const feature of features) {
     for (const element of feature.elements || []) {
-      if (element.type !== 'scenario') continue;
+      if (element.type !== 'scenario' && element.type !== 'scenario_outline') continue;
       scenarioCount += 1;
       const steps = element.steps || [];
       scenarioStatuses.push(statusOf(steps));
@@ -54,20 +58,16 @@ try {
     }
   }
 
-  const scenarioTally = tally(scenarioStatuses);
-  const stepTally = tally(stepStatuses);
-  const durationSec = (durationNs / 1e9).toFixed(2);
-
-  console.log('');
-  console.log('Cucumber summary');
+  console.log('\nCucumber execution summary');
+  console.log(`  Report   : ${path.relative(process.cwd(), jsonPath)}`);
   console.log(`  Features : ${features.length}`);
-  console.log(`  Scenarios: ${scenarioCount} (${fmt(scenarioTally)})`);
-  console.log(`  Steps    : ${stepCount} (${fmt(stepTally)})`);
-  console.log(`  Duration : ${durationSec}s`);
-  console.log('  Allure   : allure-results/  ->  npm run report:allure');
+  console.log(`  Scenarios: ${scenarioCount} (${fmt(tally(scenarioStatuses))})`);
+  console.log(`  Steps    : ${stepCount} (${fmt(tally(stepStatuses))})`);
+  console.log(`  Duration : ${(durationNs / 1e9).toFixed(2)}s`);
+  console.log(`  Allure   : ${allureDir}`);
   console.log('');
 } catch (error) {
-  console.error(`report-summary: unable to read ${jsonPath}: ${error.message}`);
+  console.error(`report-summary: ${error.message}`);
   process.exit(exitCode || 1);
 }
 
