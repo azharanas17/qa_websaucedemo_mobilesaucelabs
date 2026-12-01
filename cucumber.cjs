@@ -35,7 +35,6 @@ module.exports = {
   },
   rerun: {
     ...common,
-    paths: ['@reports/failed-scenarios/web-failed.txt'],
     format: rerunFormats,
     formatOptions: { resultsDir: 'allure-results-web-rerun' },
   },

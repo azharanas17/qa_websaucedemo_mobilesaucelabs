@@ -36,7 +36,6 @@ module.exports = {
   },
   rerun: {
     ...common,
-    paths: ['@reports/failed-scenarios/mobile-failed.txt'],
     format: rerunFormats,
     formatOptions: { resultsDir: 'allure-results-mobile-rerun' },
   },

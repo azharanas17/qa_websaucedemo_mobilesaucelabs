@@ -1,20 +1,20 @@
 # SauceDemo — Web & Mobile QA Automation
 
-BDD test automation for the SauceDemo web application and the Sauce Labs sample
-mobile application using TypeScript, Cucumber, Playwright, Appium, and Allure.
+BDD test automation for the SauceDemo web application and the Sauce Labs sample mobile application using TypeScript, Cucumber, Playwright, Appium, WebdriverIO, and Allure.
 
 ## Project Overview
 
-This repository demonstrates a Behavior-Driven Development (BDD) test automation
-workflow across Web and Android Mobile platforms.
+This repository demonstrates a Behavior-Driven Development (BDD) test automation workflow across Web and Android Mobile platforms.
 
 | Platform | Tools |
 |---|---|
 | Web | Playwright, Cucumber BDD, TypeScript |
 | Mobile | Appium, WebdriverIO, Cucumber BDD, TypeScript |
-| Design pattern | Page Object Model (POM) |
+| Design Pattern | Page Object Model (POM) |
 | Reporting | Cucumber JSON, Allure |
-| CI | GitHub Actions |
+| CI/CD | GitHub Actions |
+
+The project focuses on reusable test automation architecture, scenario-level execution feedback, failure handling, failed-scenario reruns, and centralized test reporting.
 
 ## Web Automation
 
@@ -23,7 +23,7 @@ workflow across Web and Android Mobile platforms.
 - Feature files: `web/features/`
 - Step definitions, hooks, and World: `web/tests/`
 
-### Web commands
+### Web Commands
 
 ```bash
 npm run test:web
@@ -31,30 +31,33 @@ npm run test:web:login
 npm run test:web:rerun
 ```
 
-- `test:web` runs the full Web suite.
-- `test:web:login` runs the login feature.
-- `test:web:rerun` reruns only scenarios recorded as failed by the most recent initial Web execution.
+| Command | Description |
+|---|---|
+| `test:web` | Runs the full Web test suite. |
+| `test:web:login` | Runs the Web login feature. |
+| `test:web:rerun` | Reruns only scenarios recorded as failed by the most recent initial Web execution. |
 
 ## Mobile Automation
 
-The Mobile suite runs against the official Sauce Labs sample app (release 2.7.1):
+The Mobile suite runs against the official Sauce Labs sample application, release 2.7.1.
 
+Application source and release:
 https://github.com/saucelabs/sample-app-mobile/releases
 
 - Page Objects: `mobile/pages/`
 - Feature files: `mobile/features/`
 - Step definitions, hooks, and World: `mobile/tests/`
 
-### Mobile prerequisites
+### Mobile Prerequisites
 
-- Node.js v22 (the project was previously validated with v22.3.0)
-- Java 17
-- Android SDK and an Android Virtual Device
-- Appium and the UiAutomator2 driver (included as development dependencies)
+- Node.js v22 (previously validated locally with v22.3.0).
+- Java 17.
+- Android SDK and an Android Virtual Device.
+- Appium and the UiAutomator2 driver (included as development dependencies).
 
 Configure the Android SDK environment variables as appropriate for your machine:
 
-```sh
+```bash
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
@@ -62,15 +65,15 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 Start an emulator:
 
-```sh
+```bash
 emulator -avd Medium_Phone_API_36 -no-snapshot -gpu host &
 adb wait-for-device
 adb shell getprop sys.boot_completed
 ```
 
-Download and install the sample app if it is not already installed:
+Download and install the sample application if it is not already installed:
 
-```sh
+```bash
 curl -L -o /tmp/saucelabs.apk \
   https://github.com/saucelabs/sample-app-mobile/releases/download/2.7.1/Android.SauceLabs.Mobile.Sample.app.2.7.1.apk
 adb install -r /tmp/saucelabs.apk
@@ -78,7 +81,7 @@ adb install -r /tmp/saucelabs.apk
 
 Start Appium in a separate terminal:
 
-```sh
+```bash
 npm run appium:start
 ```
 
@@ -90,79 +93,142 @@ npm run test:mobile:login
 npm run test:mobile:rerun
 ```
 
-- `test:mobile` runs the full Mobile suite.
-- `test:mobile:login` runs the login feature.
-- `test:mobile:rerun` reruns only scenarios recorded as failed by the most recent initial Mobile execution.
+| Command | Description |
+|---|---|
+| `test:mobile` | Runs the full Mobile test suite. |
+| `test:mobile:login` | Runs the Mobile login feature. |
+| `test:mobile:rerun` | Reruns only scenarios recorded as failed by the most recent initial Mobile execution. |
 
 ## Real-time Execution Logging
 
-Both Web and Mobile use a custom Cucumber formatter.
+Both Web and Mobile use a custom Cucumber formatter to provide real-time scenario-level execution feedback.
 
-During execution, the terminal displays compact scenario progress:
+Example terminal output:
 
 ```text
 [RUN ] web/features/login.feature :: Login with valid credentials
 [PASS] Login with valid credentials
 [RUN ] web/features/login.feature :: Login with locked out user
-[FAIL] Login with locked out user
-       Feature: web/features/login.feature
+
+[FAIL] Step failed: the user logs in
+       Scenario: Login with locked out user
+       Feature : web/features/login.feature
        Error:
          <failure message and stack trace>
+
+[FAIL] Login with locked out user
 ```
 
-- `[RUN]` indicates a scenario has started.
-- `[PASS]`, `[FAIL]`, `[PEND]`, `[UNDEF]`, and `[SKIP]` indicate its final status.
-- Failure messages are printed when the failed scenario finishes; you do not need to wait for the full suite to complete to see the failure detail.
-- Other scenarios continue according to the Cucumber execution configuration. A failure does not automatically stop the suite.
+Execution status indicators:
 
-This is scenario-level real-time feedback. It does not hot-reload source code into an already-running test process. Fixes should be applied after the current execution has finished, then the failed scenarios can be rerun.
+- `[RUN]` — Scenario execution has started.
+- `[PASS]` — Scenario passed.
+- `[FAIL]` — Scenario failed.
+- `[PEND]` — Scenario is pending.
+- `[UNDEF]` — Scenario contains undefined steps.
+- `[SKIP]` — Scenario was skipped.
+
+The formatter provides:
+
+- Immediate scenario progress updates.
+- Scenario-level PASS/FAIL status.
+- Failure details and stack traces when a failed step is reported.
+- Execution progress counters.
+- A final execution summary.
+
+A scenario failure does not automatically stop the remaining scenarios. The suite continues according to the Cucumber execution configuration.
+
+This is scenario-level real-time feedback. Individual step logs are not streamed as separate progress lines. It does not hot-reload source code into an already-running test process. Fixes should be applied after the current execution has finished, then failed scenarios can be rerun.
 
 ## Failed Scenario Rerun
 
-The Cucumber Rerun Formatter records failed scenario locations.
+The Cucumber Rerun Formatter records failed scenario locations during the initial execution.
 
 Initial failed-scenario files:
 
 - Web: `reports/failed-scenarios/web-failed.txt`
 - Mobile: `reports/failed-scenarios/mobile-failed.txt`
 
-Run only those scenarios:
+Run only the previously failed scenarios:
 
 ```bash
 npm run test:web:rerun
 npm run test:mobile:rerun
 ```
 
+The runner reads the corresponding failed-scenario file and passes the recorded scenario locations explicitly to Cucumber.
+
+This runner-driven approach ensures that only the recorded failed scenarios are selected for rerun.
+
 If no failed scenarios were recorded, the rerun command exits successfully and reports that there is nothing to rerun.
 
-The rerun uses separate JSON and Allure result locations so the rerun does not overwrite the initial execution evidence.
+Rerun execution uses separate JSON and Allure result locations. This preserves the initial execution evidence and prevents rerun results from overwriting the original results.
+
+Rerun failed-scenario files:
+
+- Web: `reports/failed-scenarios/web-rerun-failed.txt`
+- Mobile: `reports/failed-scenarios/mobile-rerun-failed.txt`
 
 ## Reports and Output Locations
+
+### Cucumber Reports
 
 | Output | Location |
 |---|---|
 | Web Cucumber JSON | `reports/cucumber-report.json` |
 | Mobile Cucumber JSON | `reports/cucumber-mobile-report.json` |
-| Web failed scenarios | `reports/failed-scenarios/web-failed.txt` |
-| Mobile failed scenarios | `reports/failed-scenarios/mobile-failed.txt` |
 | Web rerun JSON | `reports/rerun/web-cucumber-report.json` |
 | Mobile rerun JSON | `reports/rerun/mobile-cucumber-report.json` |
-| Web Allure results | `allure-results/` |
-| Mobile Allure results | `allure-results-mobile/` |
-| Web rerun Allure results | `allure-results-web-rerun/` |
-| Mobile rerun Allure results | `allure-results-mobile-rerun/` |
 
-Generate HTML reports:
+### Failed Scenario Lists
+
+| Output | Location |
+|---|---|
+| Web failed scenarios | `reports/failed-scenarios/web-failed.txt` |
+| Mobile failed scenarios | `reports/failed-scenarios/mobile-failed.txt` |
+| Web rerun failed scenarios | `reports/failed-scenarios/web-rerun-failed.txt` |
+| Mobile rerun failed scenarios | `reports/failed-scenarios/mobile-rerun-failed.txt` |
+
+### Allure Results
+
+| Platform / Execution | Location |
+|---|---|
+| Web initial results | `allure-results/` |
+| Mobile initial results | `allure-results-mobile/` |
+| Web rerun results | `allure-results-web-rerun/` |
+| Mobile rerun results | `allure-results-mobile-rerun/` |
+
+### Generate Allure HTML Reports
+
+Generate the Web report:
 
 ```bash
 npm run report:allure
+```
+
+Generate the Mobile report:
+
+```bash
 npm run report:allure:mobile
+```
+
+Generate the combined Web and Mobile report:
+
+```bash
 npm run report:allure:combine
 ```
 
-The combined report collects the Web and Mobile Allure result files into
-`reports/allure-results-combined/` and generates the HTML report at
-`reports/allure-report-combined/`.
+The combined report collects initial Web and Mobile Allure result files into:
+
+```text
+reports/allure-results-combined/
+```
+
+The generated HTML report is available at:
+
+```text
+reports/allure-report-combined/
+```
 
 Open the standard Web Allure report:
 
@@ -170,8 +236,19 @@ Open the standard Web Allure report:
 npm run report:allure:open
 ```
 
-Allure result directories and generated reports are local/CI artifacts and should
-not be committed unless intentionally publishing a report snapshot.
+Open the combined report:
+
+```bash
+npx --yes allure-commandline open reports/allure-report-combined
+```
+
+**Combined Report Scope**
+
+The combined Allure report includes initial Web and Mobile execution results only.
+
+Failed-scenario rerun results are maintained separately and are not included in the combined report. This keeps the initial test execution results distinct from subsequent recovery attempts.
+
+Allure result directories and generated reports are local/CI artifacts and should not be committed unless intentionally publishing a report snapshot.
 
 ## Exit Code Behavior
 
@@ -180,42 +257,83 @@ The execution runner preserves the Cucumber process exit code.
 - A passing suite returns exit code `0`.
 - A failing suite returns a non-zero exit code.
 - The Cucumber summary is generated after execution when its JSON report is available.
-- A summary/reporting error must not turn a failed test run into a successful one.
+- A summary or reporting error must not turn a failed test run into a successful one.
 
-## Mobile CI (GitHub Actions)
+This allows the test execution commands to be used reliably in local workflows and CI pipelines.
 
-`.github/workflows/mobile-tests.yml` runs the Android Mobile suite on GitHub-hosted
-Ubuntu runners.
+## GitHub Actions CI
 
-- Trigger: push or pull request to `main`/`master` when relevant Mobile, shared,
-  package, or workflow files change; also supports manual `workflow_dispatch`.
-- Environment: Node.js, Java 17, Android API 34 emulator, Appium, and UiAutomator2.
-- The CI helper waits for Android boot completion, verifies ADB, installs the
-  sample APK, starts Appium, runs Mobile login scenarios, then runs the full suite.
-- Reports and diagnostics are uploaded as workflow artifacts.
+This repository includes separate GitHub Actions workflows for Web and Android Mobile test automation.
 
-`.github/workflows/web-tests.yml` runs the Web suite and uploads Cucumber and
-Allure artifacts.
+### Web CI
+
+Workflow: `.github/workflows/web-tests.yml`
+
+- Triggers on push and pull requests targeting `main` or `master`.
+- Runs on GitHub-hosted Ubuntu runners.
+- Uses the latest available Node.js LTS version.
+- Installs dependencies using `npm ci`.
+- Installs Playwright Chromium with its required system dependencies.
+- Executes the full Web test suite using `npm run test:web:report`.
+- Generates a Web Allure HTML report.
+- Uploads Cucumber reports and Allure results as workflow artifacts.
+
+### Android Mobile CI
+
+Workflow: `.github/workflows/mobile-tests.yml`
+
+- Triggers on push and pull requests targeting `main` or `master` when relevant Mobile, shared, package, or workflow files change.
+- Supports manual execution through `workflow_dispatch`.
+- Runs on GitHub-hosted Ubuntu runners.
+- Uses the latest available Node.js LTS version and Java 17.
+- Installs dependencies using `npm ci`.
+- Verifies Appium and the UiAutomator2 driver, installing the driver if necessary.
+- Downloads Sauce Labs Sample App version 2.7.1.
+- Starts a hardware-accelerated Android API 34 emulator.
+
+The Mobile CI execution is handled by `mobile/ci/run-mobile-tests.sh`, which:
+
+1. Waits for Android emulator boot completion and verifies ADB connectivity.
+2. Installs the sample APK and verifies its package installation.
+3. Starts the Appium server and waits until its status endpoint is available.
+4. Runs the Mobile login scenarios as a preliminary validation stage.
+5. Runs the full Mobile test suite only if the login scenarios pass.
+6. Captures separate login, full-suite, and Appium logs under `reports/`.
+
+The workflow generates a Mobile Allure HTML report and uploads test reports and diagnostic artifacts.
+
+Both workflows retain their execution results as GitHub Actions artifacts for inspection after a workflow run.
 
 ## Mobile Scenarios
 
-The Mobile login screen advertises three users: `standard_user`, `locked_out_user`,
-and `problem_user`.
+The Mobile test suite covers the following functional areas:
 
-- `mobile/features/login.feature` — successful login, locked-out user, unknown user,
-  and empty credentials.
-- `mobile/features/inventory.feature` — add to cart and remove from cart.
-- `mobile/features/cart.feature` — cart screen, continue shopping, and proceed to checkout.
-- `mobile/features/checkout.feature` — checkout information, overview, and completion.
+- `mobile/features/login.feature` — successful login, locked-out user, unknown user, and empty credentials.
+- `mobile/features/inventory.feature` — add products to the cart and remove products from the inventory screen.
+- `mobile/features/cart.feature` — view cart, continue shopping, and proceed to checkout.
+- `mobile/features/checkout.feature` — complete checkout with valid information.
+
+The Mobile login screen advertises three users:
+
+- `standard_user`
+- `locked_out_user`
+- `problem_user`
 
 ## Known Limitations
 
-- Mobile execution requires a booted Android emulator/device and an available
-  Appium server.
-- Each Mobile scenario creates its own Appium session for isolation, so the
-  Mobile suite takes longer than the Web suite.
-- Emulator/Appium stability can vary during long runs. If UiAutomator2 or ADB
-  becomes unresponsive, restart the emulator and Appium server before retrying.
-- Real-time output is scenario-level. Individual step logs are not streamed as
-  separate progress lines; failure details are displayed as soon as the scenario
-  finishes.
+- Mobile execution requires a booted Android emulator/device and an available Appium server.
+- Each Mobile scenario creates its own Appium session for isolation, so the Mobile suite takes longer than the Web suite.
+- Emulator and Appium stability can vary during long runs. If UiAutomator2 or ADB becomes unresponsive, restart the emulator and Appium server before retrying.
+- Real-time execution output is scenario-level. Individual step logs are not streamed as separate progress lines; failure details are displayed when the failed step is reported.
+- Node.js v22.3.0 was previously validated locally. The GitHub Actions workflows use the latest available Node.js LTS version, so runtime versions may differ.
+
+## Tech Stack
+
+- TypeScript
+- Cucumber BDD
+- Playwright
+- Appium
+- WebdriverIO
+- Allure
+- GitHub Actions
+- Android Emulator
