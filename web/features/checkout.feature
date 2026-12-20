@@ -16,7 +16,7 @@ Feature: Checkout
   Scenario: Checkout with valid information
     When the user fills checkout information with first name "John", last name "Doe", postal code "12345"
     And the user continues to overview
-    Then the order summary should be displayed
+    Then the order summary should match the selected items and calculated totals
     When the user finishes the order
     Then the order confirmation should show "Thank you for your order!"
 
@@ -25,6 +25,12 @@ Feature: Checkout
     When the user fills checkout information with first name "", last name "Doe", postal code "12345"
     And the user continues to overview
     Then the checkout error message should be "Error: First Name is required"
+
+  @checkout @validation
+  Scenario: Checkout missing last name
+    When the user fills checkout information with first name "John", last name "", postal code "12345"
+    And the user continues to overview
+    Then the checkout error message should be "Error: Last Name is required"
 
   @checkout @validation
   Scenario: Checkout missing postal code

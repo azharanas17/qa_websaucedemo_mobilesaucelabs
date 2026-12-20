@@ -23,6 +23,13 @@ The project focuses on reusable test automation architecture, scenario-level exe
 - Feature files: `web/features/`
 - Step definitions, hooks, and World: `web/tests/`
 
+The Web test suite covers the following functional areas:
+
+- Login — valid credentials, invalid credentials, locked-out users, and empty credentials.
+- Inventory — product display and sorting by name and price.
+- Cart — adding, viewing, and removing products.
+- Checkout — checkout information validation, order summary verification, monetary calculations, and order completion. Assertions validate product details, subtotal, tax, and grand total using explicit expected values, with monetary values parsed into integer cents to avoid floating-point precision issues.
+
 ### Web Commands
 
 ```bash
