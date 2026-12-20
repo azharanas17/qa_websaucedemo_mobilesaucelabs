@@ -41,6 +41,30 @@ export class InventoryPage {
     await this.sortContainer.selectOption(value);
   }
 
+  async getSelectedSort(): Promise<string> {
+    return this.sortContainer.inputValue();
+  }
+
+  async getItemCard(index: number): Promise<{
+    name: string;
+    nameVisible: boolean;
+    price: string;
+    priceVisible: boolean;
+    addToCartVisible: boolean;
+  }> {
+    const card = this.items.nth(index);
+    const name = card.locator('.inventory_item_name');
+    const price = card.locator('.inventory_item_price');
+    const addToCart = card.locator('button[id^="add-to-cart"]');
+    return {
+      name: (await name.textContent())?.trim() ?? '',
+      nameVisible: await name.isVisible(),
+      price: (await price.textContent())?.trim() ?? '',
+      priceVisible: await price.isVisible(),
+      addToCartVisible: await addToCart.isVisible(),
+    };
+  }
+
   async addItemByName(name: string): Promise<void> {
     const item = this.items.filter({ has: this.page.locator('.inventory_item_name', { hasText: name }) });
     await item.locator('button:has-text("Add to cart"), button[id^="add-to-cart"]').click();

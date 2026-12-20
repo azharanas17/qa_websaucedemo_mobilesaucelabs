@@ -2,7 +2,7 @@
   "name": "saucedemo-web-mobile-qa-automation",
   "version": "1.0.0",
   "scripts": {
-    "test:web:negative-validation": "tsx web/tests/checkout-negative-validation.ts",
+    "test:web:unit": "tsx --test \"web/unit/*.test.ts\"",
     "test:web": "node shared/utils/run-cucumber.cjs web",
     "test:web:login": "node shared/utils/run-cucumber.cjs web --profile login",
     "test:web:report": "node shared/utils/run-cucumber.cjs web",

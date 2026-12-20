@@ -36,6 +36,7 @@ The Web test suite covers the following functional areas:
 npm run test:web
 npm run test:web:login
 npm run test:web:rerun
+npm run test:web:unit
 ```
 
 | Command | Description |
@@ -43,6 +44,7 @@ npm run test:web:rerun
 | `test:web` | Runs the full Web test suite. |
 | `test:web:login` | Runs the Web login feature. |
 | `test:web:rerun` | Reruns only scenarios recorded as failed by the most recent initial Web execution. |
+| `test:web:unit` | Runs unit tests for the currency parser that the checkout totals depend on (no browser needed). |
 
 ## Mobile Automation
 
