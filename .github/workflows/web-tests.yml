@@ -4,15 +4,21 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   test:
     timeout-minutes: 30
     runs-on: ubuntu-latest
+    outputs:
+      report-ready: ${{ steps.report-check.outputs.ready }}
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
       with:
         node-version: lts/*
+        cache: npm
     - name: Install dependencies
       run: npm ci
     - name: Run unit tests
@@ -32,3 +38,38 @@ jobs:
           reports/
           allure-results/
         retention-days: 30
+    # Publish only from main (push or manual run), never from pull requests.
+    # The report is published even when tests fail, so failures stay visible.
+    - name: Check Allure report for GitHub Pages
+      id: report-check
+      if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      run: |
+        if [ -f reports/allure-report/index.html ]; then
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::Allure report was not generated, so it will not be published"
+        fi
+    - name: Upload Allure report for GitHub Pages
+      if: ${{ !cancelled() && steps.report-check.outputs.ready == 'true' }}
+      uses: actions/upload-pages-artifact@v5
+      with:
+        path: reports/allure-report
+  publish-report:
+    needs: test
+    if: ${{ !cancelled() && needs.test.outputs.report-ready == 'true' }}
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+    - name: Deploy Allure report to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v5

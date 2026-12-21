@@ -1,6 +1,18 @@
 # SauceDemo — Web & Mobile QA Automation
 
-BDD test automation for the SauceDemo web application and the Sauce Labs sample mobile application using TypeScript, Cucumber, Playwright, Appium, WebdriverIO, and Allure.
+[![Web BDD Tests](https://github.com/azharanas17/qa_websaucedemo_mobilesaucelabs/actions/workflows/web-tests.yml/badge.svg?branch=main)](https://github.com/azharanas17/qa_websaucedemo_mobilesaucelabs/actions/workflows/web-tests.yml)
+[![Mobile BDD Tests](https://github.com/azharanas17/qa_websaucedemo_mobilesaucelabs/actions/workflows/mobile-tests.yml/badge.svg?branch=main)](https://github.com/azharanas17/qa_websaucedemo_mobilesaucelabs/actions/workflows/mobile-tests.yml)
+[![Allure report](https://img.shields.io/badge/Allure-latest%20web%20report-orange)](https://azharanas17.github.io/qa_websaucedemo_mobilesaucelabs/)
+
+A personal portfolio project: BDD test automation for the SauceDemo web shop and the Sauce Labs Android sample app, using TypeScript, Cucumber, Playwright, Appium, WebdriverIO, and Allure.
+
+**What this project shows**
+
+- **17 web and 10 Android scenarios** that check behaviour, not just that pages load: exact error messages, the full 6-product catalogue with prices, sort order changes, and checkout totals parsed to integer cents.
+- **Negative paths:** invalid, locked-out and empty logins, and each missing checkout field.
+- **CI in GitHub Actions:** the web suite and its unit tests run on every push and pull request, and the Android suite runs on an emulator whenever mobile or shared code changes, with the login scenarios as a gate.
+- **Failure handling:** real-time scenario output, screenshots on failure, failed-scenario reruns, and exit codes that CI can trust.
+- **Reporting:** the Allure report from the latest web run on `main` is published at **[https://azharanas17.github.io/qa_websaucedemo_mobilesaucelabs/](https://azharanas17.github.io/qa_websaucedemo_mobilesaucelabs/)**.
 
 ## Project Overview
 
@@ -15,6 +27,17 @@ This repository demonstrates a Behavior-Driven Development (BDD) test automation
 | CI/CD | GitHub Actions |
 
 The project focuses on reusable test automation architecture, scenario-level execution feedback, failure handling, failed-scenario reruns, and centralized test reporting.
+
+## Test Review Notes
+
+A review of the suite found four tests that could pass without proving the behaviour they name. They were reworked in commit `485eca4`:
+
+| Test | Problem | Change |
+|---|---|---|
+| Web: sort by name A to Z | SauceDemo already lists products A to Z, so the test passed even if sorting was broken. | Sorts Z to A first and checks that it took, then A to Z, and checks the dropdown value and the full order. |
+| Web: inventory displays products | Only checked that one product existed with a non-empty name and price. | Checks the exact 6 products and prices, and that each card shows its name, price and Add to cart button. |
+| Web: checkout negative validation script | Only checked that Node's `assert` throws; it never touched the app and did not run in CI. | Replaced with unit tests for the currency parser the checkout totals use (`npm run test:web:unit`, run in CI). |
+| Mobile: cart badge count | Swallowed every error and returned 0, so a wrong locator or a dead session still passed. | Waits for the cart icon, lets real errors fail the step, and waits for the expected count. |
 
 ## Web Automation
 
@@ -257,7 +280,7 @@ The combined Allure report includes initial Web and Mobile execution results onl
 
 Failed-scenario rerun results are maintained separately and are not included in the combined report. This keeps the initial test execution results distinct from subsequent recovery attempts.
 
-Allure result directories and generated reports are local/CI artifacts and should not be committed unless intentionally publishing a report snapshot.
+Allure result directories, generated reports and everything under `reports/` are local or CI output and are ignored by Git. The latest Web report from `main` is published to GitHub Pages by CI instead of being committed.
 
 ## Exit Code Behavior
 
@@ -278,14 +301,16 @@ This repository includes separate GitHub Actions workflows for Web and Android M
 
 Workflow: `.github/workflows/web-tests.yml`
 
-- Triggers on push and pull requests targeting `main` or `master`.
+- Triggers on push and pull requests targeting `main` or `master`, and can be started manually (`workflow_dispatch`).
 - Runs on GitHub-hosted Ubuntu runners.
-- Uses the latest available Node.js LTS version.
+- Uses the latest available Node.js LTS version, with the npm cache enabled.
 - Installs dependencies using `npm ci`.
+- Runs the currency parser unit tests using `npm run test:web:unit`.
 - Installs Playwright Chromium with its required system dependencies.
 - Executes the full Web test suite using `npm run test:web:report`.
 - Generates a Web Allure HTML report.
 - Uploads Cucumber reports and Allure results as workflow artifacts.
+- On `main` only (push or manual run, never pull requests), publishes the Allure HTML report to GitHub Pages at https://azharanas17.github.io/qa_websaucedemo_mobilesaucelabs/. The report is published even when tests fail, so failures stay visible.
 
 ### Android Mobile CI
 

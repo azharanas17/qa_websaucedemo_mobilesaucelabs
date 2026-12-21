@@ -9,12 +9,9 @@ node_modules/
 /allure-results/
 /allure-results-mobile/
 /allure-results-playwright/
-/reports/allure-report/
-/reports/allure-report-mobile/
-/reports/allure-report-combined/
-/reports/cucumber-report.json
-/reports/cucumber-mobile-report.json
-/reports/appium.log
-/reports/allure-formatter.log
-/reports/mobile-login.log
-/reports/mobile-full.log
+/allure-results-web-rerun/
+/allure-results-mobile-rerun/
+
+# Test run output (Cucumber JSON/HTML, rerun lists, logs, Allure reports).
+# The latest web Allure report is published to GitHub Pages by CI instead.
+/reports/
